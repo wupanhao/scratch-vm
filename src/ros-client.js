@@ -3177,6 +3177,7 @@ class ros_client {
     })
   }
   proxyGet(data) {
+    const url = typeof data === 'string' ? data : (data && data.url) || '';
     return new Promise(resolve => {
       // Create a Service client with details of the service's name and service type.
       var service = new ROSLIB.Service({
@@ -3185,18 +3186,25 @@ class ros_client {
         serviceType: 'pi_driver/GetString'
       });
 
-      var request = new ROSLIB.ServiceRequest({ data });
+      var request = new ROSLIB.ServiceRequest({ data: url });
 
       // Send the request
       service.callService(request, (result) => {
         console.log(result)
-        resolve(result.data)
+        resolve(result && result.data !== undefined ? result.data : '{}')
       }, (err) => {
         console.log(err)
+        resolve('{}')
       });
     })
   }
   proxyPost(url, method, data) {
+    if (method && typeof method === 'object') {
+      method = JSON.stringify(method)
+    }
+    if (data && typeof data === 'object') {
+      data = JSON.stringify(data)
+    }
     return new Promise(resolve => {
       // Create a Service client with details of the service's name and service type.
       var service = new ROSLIB.Service({
@@ -3205,16 +3213,28 @@ class ros_client {
         serviceType: 'pi_driver/ProxyPost'
       });
 
-      var request = new ROSLIB.ServiceRequest({ url, method, data: data || '{}' });
+      var request = new ROSLIB.ServiceRequest({
+        url: url || '',
+        method: method || 'GET',
+        data: data || '{}'
+      });
 
       // Send the request
       service.callService(request, (result) => {
         console.log(result)
-        resolve(result.data)
+        resolve(result && result.data !== undefined ? result.data : '{}')
       }, (err) => {
         console.log(err)
+        resolve('{}')
       });
     })
+  }
+  // Snake-case aliases kept for compatibility with the proxy service names.
+  proxy_get(data) {
+    return this.proxyGet(data)
+  }
+  proxy_post(url, method, data) {
+    return this.proxyPost(url, method, data)
   }
   subNewMessage(callback) {
     var msgListener = new ROSLIB.Topic({
